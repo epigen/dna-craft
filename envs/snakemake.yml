@@ -1,0 +1,11 @@
+name: snakemake
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11.0
+  - snakemake=8.30.0
+  - snakemake-executor-plugin-slurm=0.11.0
+  - snakemake-executor-plugin-slurm-jobstep=0.2.1
+  - pandas=2.2.3
+  - pyyaml=6.0.2

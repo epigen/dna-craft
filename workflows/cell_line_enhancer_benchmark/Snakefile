@@ -1,0 +1,423 @@
+import os
+import sys
+import yaml
+import time
+import pandas as pd
+from pathlib import Path
+ 
+##### load config and sample annotation sheets #####
+configfile: str(Path("config") / "config.yaml")
+
+# ─── Portable checkpoint paths ──────────────────────────────────────────────
+_REPO = Path(workflow.basedir).resolve().parents[1]
+
+
+def _abs_path(value):
+    """Resolve one repo-relative config path against the repo root."""
+    return value if os.path.isabs(value) else str(_REPO / value)
+
+
+def _resolve_config_paths(settings, keys):
+    for key in keys:
+        if key in settings and isinstance(settings[key], str):
+            settings[key] = _abs_path(settings[key])
+
+
+_resolve_config_paths(config['models'], ['combined_class'])
+for _task in config['tasks'].values():
+    _resolve_config_paths(_task, ['model'])
+_resolve_config_paths(config['design']['DNA_CRAFT'], ['diffusion_model_dir'])
+if 'alphagenome' in config.get('evaluation', {}):
+    _resolve_config_paths(config['evaluation']['alphagenome'],
+                          ['checkpoint', 'trunk_weights'])
+
+TASKS = list(config["tasks"].keys())
+
+CELL_TYPE_TO_IDX = {"hepg2": 0, "k562": 1, "sknsh": 2}
+METHODS = list(config["design"]["methods"])
+
+# ─── DNA-CRAFT sweep wildcards ──────────────────────────────────────────────
+CFG_CONDITION_MAP = {
+    "CTCF": 0, "Enhancers": 1, "Open_chromatin": 2, "Poised": 3, "Promoters": 4
+}
+
+dna_craft_conditions = config['design']['DNA_CRAFT']['conditions']
+dna_craft_gammas = [str(g) for g in config['design']['DNA_CRAFT']['gammas']]
+dna_craft_num_children = [str(n) for n in config['design']['DNA_CRAFT']['num_children']]
+dna_craft_sampling_steps = [str(n) for n in config['design']['DNA_CRAFT']['sampling_steps']]
+dna_craft_num_iter = [str(n) for n in config['design']['DNA_CRAFT']['num_iter']]
+dna_craft_ucb_c = [str(n) for n in config['design']['DNA_CRAFT']['ucb_c']]
+dna_craft_reward_config = [str(c) for c in config['design']['DNA_CRAFT']['reward_config']]
+
+# ─── Base path patterns ─────────────────────────────────────────────────────
+_BASE = str(Path(config['output_dir']))
+
+# Standard methods path pattern (SMC, TDS, Ledidi)
+_STD_PATTERN = '{task}/{method}/run_{run}/{cell_type}/{seq_len}'
+
+# DNA_CRAFT path pattern (extra: condition, gamma, num_children, sampling_steps, num_iter, ucb_c)
+_CRAFT_PATTERN = '{task}/DNA_CRAFT/run_{run}/{cell_type}/{seq_len}/{cfg_cond}/gamma_{cfg_gamma}/child{num_children}_steps{sampling_steps}_iter{num_iter}_c{ucb_c}_{reward_config}'
+
+
+# ─── Common expand kwargs ────────────────────────────────────────────────────
+_STD_EXPAND = dict(
+    task=TASKS,
+    run=list(range(config['design']['runs'])),
+    cell_type=config['design']['specificity']['cell_types'],
+    seq_len=config['design']['sequence_length'],
+)
+
+_CRAFT_EXPAND = dict(
+    task=TASKS,
+    run=list(range(config['design']['runs'])),
+    cell_type=config['design']['specificity']['cell_types'],
+    seq_len=config['design']['sequence_length'],
+    cfg_cond=dna_craft_conditions,
+    cfg_gamma=dna_craft_gammas,
+    num_children=dna_craft_num_children,
+    sampling_steps=dna_craft_sampling_steps,
+    num_iter=dna_craft_num_iter,
+    ucb_c=dna_craft_ucb_c,
+    reward_config=dna_craft_reward_config,
+)
+
+_SHARED_CONFIG = sorted(str(p) for p in (_REPO / 'configs_encode').rglob('*.yaml')) + [str(_REPO / 'config_utils.py')]
+
+
+# The configured methods determine both workflow targets and table validation.
+_STANDARD_SUPPORTED = ['SMC', 'TDS', 'Ledidi']
+_TABLE_STANDARD_METHODS = [method for method in METHODS if method in _STANDARD_SUPPORTED]
+_TABLE_METHODS = METHODS
+_supported = set(_STANDARD_SUPPORTED + ['DNA_CRAFT'])
+if len(METHODS) != len(set(METHODS)) or set(METHODS) - _supported:
+    raise ValueError(f'Duplicate or unsupported design.methods: {METHODS}')
+
+
+def configured_summaries(task):
+    suffix = '/evaluation/benchmark_summary_metrics.csv'
+    cell_types = config['tasks'][task]['cell_types']
+    paths = expand(_BASE + '/' + _STD_PATTERN + suffix,
+                   method=_TABLE_STANDARD_METHODS,
+                   **dict(_STD_EXPAND, task=[task], cell_type=cell_types))
+    if 'DNA_CRAFT' in METHODS:
+        paths += expand(_BASE + '/' + _CRAFT_PATTERN + suffix,
+                        **dict(_CRAFT_EXPAND, task=[task], cell_type=cell_types))
+    expected = len(METHODS) * int(config['design']['runs']) * len(cell_types)
+    if len(paths) != expected or len(set(paths)) != expected:
+        raise ValueError('Baseline requires one configuration per method and a complete unique run grid')
+    return paths
+
+
+# ============================================================================
+# Target rules
+# ============================================================================
+
+rule all:
+    input:
+        expand(_BASE + '/{task}/consolidated/final_results.csv', task=TASKS),
+        expand(_BASE + '/{task}/consolidated/final_results.tex', task=TASKS),
+    default_target: True
+
+
+# ============================================================================
+# Design rules — Standard methods
+# ============================================================================
+
+rule design_Ledidi_specific:
+    output:
+        specific_sequences = str(Path(config['output_dir']) / '{task}' / 'Ledidi' / 'run_{run}' / '{cell_type}' / '{seq_len}' / 'sequences' / 'designed_sequences.csv'),
+    params:
+        model_dir = lambda wildcards: config['tasks'][wildcards.task]['model'], 
+        sequences_number = config['design']['sequences_number'], # 128
+        sequence_length = lambda wildcards: int(wildcards.seq_len), # 200
+        
+        on_tasks = lambda wildcards: [wildcards.cell_type], 
+        off_tasks = lambda wildcards: [ct for ct in config['tasks'][wildcards.task]['cell_types'] if ct != wildcards.cell_type], 
+        on_aggfunc = config['design']['specificity']['on_aggfunc'], 
+        off_aggfunc = config['design']['specificity']['off_aggfunc'], 
+        compare_func = config['design']['specificity']['compare_func'], 
+
+        off_weight = lambda wildcards: config['design']['specificity']['Standard']['off_weight'], 
+        use_bending = lambda wildcards: config['design']['specificity']['Standard']['use_bending'], 
+        clip_min = lambda wildcards: config['design']['specificity']['Standard']['clip_min'], 
+        clip_max = lambda wildcards: config['design']['specificity']['Standard']['clip_max'], 
+ 
+        max_iter = config['design']['Ledidi']['max_iter'], 
+        seed = lambda wildcards: config['design']['Ledidi']['seed'][int(wildcards.run)], 
+        
+    log:
+        str(Path(config['log_dir']) / '{task}' / 'Ledidi' / 'run_{run}' / '{cell_type}' / '{seq_len}' / 'specific_sequences.log'),
+    conda:
+        config["conda_env"]
+    threads: 16
+    resources:
+        mem_mb = 64000,
+        slurm_partition="gpu",
+        slurm_extra = "--qos=gpu --gres=gpu:h100pcie:1",
+        runtime = 360
+    script:
+        "scripts/design_Ledidi_specific.py"
+
+rule design_SMC_specific:
+    input:
+        shared_config = _SHARED_CONFIG,
+    output:
+        specific_sequences = str(Path(config['output_dir']) / '{task}' / 'SMC' / 'run_{run}' / '{cell_type}' / '{seq_len}' / 'sequences' / 'designed_sequences.csv'),
+    params:
+        model_dir        = lambda wildcards: config['tasks'][wildcards.task]['model'],
+        diffusion_model  = config['models']['combined_class'],
+        sampling_steps = config['design']['SMC']['sampling_steps'],
+        sequences_number = config['design']['sequences_number'],
+        sequence_length  = lambda wildcards: int(wildcards.seq_len),
+
+        on_tasks      = lambda wildcards: [wildcards.cell_type],
+        off_tasks     = lambda wildcards: [ct for ct in config['tasks'][wildcards.task]['cell_types'] if ct != wildcards.cell_type],
+        target_class  = lambda wildcards: CELL_TYPE_TO_IDX[wildcards.cell_type],
+
+        alpha       = config['design']['SMC']['alpha'],
+        condition   = config['design']['SMC']['condition'],
+        cfg_gamma   = config['design']['SMC']['cfg_gamma'],
+        reward_type = config['design']['SMC']['reward_type'],
+        seed        = lambda wildcards: config['design']['SMC']['seed'][int(wildcards.run)],
+
+    log:
+        str(Path(config['log_dir']) / '{task}' / 'SMC' / 'run_{run}' / '{cell_type}' / '{seq_len}' / 'specific_sequences.log'),
+    conda:
+        config["conda_env"]
+    threads: 16
+    resources:
+        mem_mb = 64000,
+        slurm_partition="gpu",
+        slurm_extra = "--qos=gpu --gres=gpu:h100pcie:1",
+        runtime = 360
+    script:
+        "scripts/design_SMC_specific.py"
+
+
+rule design_TDS_specific:
+    input:
+        shared_config = _SHARED_CONFIG,
+    output:
+        specific_sequences = str(Path(config['output_dir']) / '{task}' / 'TDS' / 'run_{run}' / '{cell_type}' / '{seq_len}' / 'sequences' / 'designed_sequences.csv'),
+    params:
+        model_dir        = lambda wildcards: config['tasks'][wildcards.task]['model'],
+        diffusion_model   = config['models']['combined_class'],
+        sampling_steps = config['design']['TDS']['sampling_steps'],
+        sequences_number  = config['design']['sequences_number'],
+        sequence_length   = lambda wildcards: int(wildcards.seq_len),
+
+        on_tasks      = lambda wildcards: [wildcards.cell_type],
+        off_tasks     = lambda wildcards: [ct for ct in config['tasks'][wildcards.task]['cell_types'] if ct != wildcards.cell_type],
+        target_class  = lambda wildcards: CELL_TYPE_TO_IDX[wildcards.cell_type],
+
+        alpha          = config['design']['TDS']['alpha'],
+        guidance_scale = config['design']['TDS']['guidance_scale'],
+        condition      = config['design']['TDS']['condition'],
+        cfg_gamma      = config['design']['TDS']['cfg_gamma'],
+        reward_type    = config['design']['TDS']['reward_type'],
+        seed           = lambda wildcards: config['design']['TDS']['seed'][int(wildcards.run)],
+
+    log:
+        str(Path(config['log_dir']) / '{task}' / 'TDS' / 'run_{run}' / '{cell_type}' / '{seq_len}' / 'specific_sequences.log'),
+    conda:
+        config["conda_env"]
+    threads: 16
+    resources:
+        mem_mb = 64000,
+        slurm_partition="gpu",
+        slurm_extra = "--qos=gpu --gres=gpu:h100pcie:1",
+        runtime = 360
+    script:
+        "scripts/design_TDS_specific.py"
+
+
+# ============================================================================
+# Design rules — DNA-CRAFT (conditional CFG + MCTS)
+# ============================================================================
+
+rule design_DNA_CRAFT_specific:
+    input:
+        shared_config = _SHARED_CONFIG,
+    output:
+        specific_sequences = str(Path(config['output_dir']) / '{task}' / 'DNA_CRAFT' / 'run_{run}' / '{cell_type}' / '{seq_len}' / '{cfg_cond}' / 'gamma_{cfg_gamma}' / 'child{num_children}_steps{sampling_steps}_iter{num_iter}_c{ucb_c}_{reward_config}' / 'sequences' / 'designed_sequences.csv'),
+    params:
+        reward_ckpt       = lambda wildcards: config['tasks'][wildcards.task]['model'],
+        diffusion_model   = config['design']['DNA_CRAFT']['diffusion_model_dir'],
+        sequences_number  = config['design']['sequences_number'],
+        sequence_length   = lambda wildcards: int(wildcards.seq_len),
+
+        on_tasks      = lambda wildcards: [wildcards.cell_type],
+        off_tasks     = lambda wildcards: [ct for ct in config['tasks'][wildcards.task]['cell_types'] if ct != wildcards.cell_type],
+        target_class  = lambda wildcards: CELL_TYPE_TO_IDX[wildcards.cell_type],
+
+        # CFG params from wildcards
+        gamma         = lambda wildcards: float(wildcards.cfg_gamma),
+        condition     = lambda wildcards: CFG_CONDITION_MAP[wildcards.cfg_cond],
+
+        # MCTS sweep params from wildcards
+        num_children  = lambda wildcards: int(wildcards.num_children),
+        sampling_steps = lambda wildcards: int(wildcards.sampling_steps),
+        num_iter      = lambda wildcards: int(wildcards.num_iter),
+        ucb_c         = lambda wildcards: float(wildcards.ucb_c),
+        reward_config = lambda wildcards: str(wildcards.reward_config),
+        num_runs      = config['design']['DNA_CRAFT']['num_runs'],
+        mcts_max_seqs = config['design']['DNA_CRAFT']['mcts_max_seqs'],
+
+        # Bent AdvancedSpecificity clipping bounds
+        bent_clip_min = config['design']['specificity']['Bent']['clip_min'],
+        bent_clip_max = config['design']['specificity']['Bent']['clip_max'],
+        # Lookahead tree pruning
+        child_sampling_method = config['design']['DNA_CRAFT']['child_sampling_method'],
+        lookahead_pool_size   = config['design']['DNA_CRAFT']['lookahead_pool_size'],
+
+        seed = lambda wildcards: config['design']['DNA_CRAFT']['seed'][int(wildcards.run)],
+
+    log:
+        str(Path(config['log_dir']) / '{task}' / 'DNA_CRAFT' / 'run_{run}' / '{cell_type}' / '{seq_len}' / '{cfg_cond}' / 'gamma_{cfg_gamma}' / 'child{num_children}_steps{sampling_steps}_iter{num_iter}_c{ucb_c}_{reward_config}' / 'specific_sequences.log'),
+    conda:
+        config["conda_env"]
+    threads: 16
+    resources:
+        mem_mb = 128000,
+        slurm_partition="gpu",
+        slurm_extra = "--qos=gpu --gres=gpu:h100pcie:1",
+        runtime = 2880
+    script:
+        "scripts/design_DNA_CRAFT_specific.py"
+
+
+# ============================================================================
+# Evaluation rules — Standard methods
+# ============================================================================
+
+rule evaluate_sequences_std:
+    """Evaluate designed sequences from standard methods (SMC, TDS, Ledidi)."""
+    input:
+        sequences = str(Path(config['output_dir']) / '{task}' / '{method}' / 'run_{run}' / '{cell_type}' / '{seq_len}' / 'sequences' / 'designed_sequences.csv'),
+    output:
+        full_metrics = str(Path(config['output_dir']) / '{task}' / '{method}' / 'run_{run}' / '{cell_type}' / '{seq_len}' / 'evaluation' / 'benchmark_full_metrics.csv'),
+    params:
+        method    = lambda wildcards: wildcards.method,
+        cell_type = lambda wildcards: wildcards.cell_type,
+        reference_percentile = config['evaluation']['reference_percentile'],
+        max_diversity_comparisons = config['evaluation']['max_diversity_comparisons'],
+        k = config['evaluation']['k'],
+        alphagenome = config['evaluation']['alphagenome'],
+    wildcard_constraints:
+        method = 'Ledidi|SMC|TDS',
+    log:
+        str(Path(config['log_dir']) / '{task}' / '{method}' / 'run_{run}' / '{cell_type}' / '{seq_len}' / 'evaluate.log'),
+    conda:
+        config["conda_env"]
+    threads: 8
+    resources:
+        mem_mb = 64000,
+        slurm_partition="gpu",
+        slurm_extra = "--qos=gpu --gres=gpu:l4_gpu:1",
+        runtime = 120
+    script:
+        "scripts/evaluate_sequences.py"
+
+
+rule process_dna_craft:
+    """Extract best sequence per run for DNA_CRAFT."""
+    input:
+        sequences = str(Path(config['output_dir']) / '{task}' / 'DNA_CRAFT' / 'run_{run}' / '{cell_type}' / '{seq_len}' / '{cfg_cond}' / 'gamma_{cfg_gamma}' / 'child{num_children}_steps{sampling_steps}_iter{num_iter}_c{ucb_c}_{reward_config}' / 'sequences' / 'designed_sequences.csv'),
+    output:
+        processed_sequences = str(Path(config['output_dir']) / '{task}' / 'DNA_CRAFT' / 'run_{run}' / '{cell_type}' / '{seq_len}' / '{cfg_cond}' / 'gamma_{cfg_gamma}' / 'child{num_children}_steps{sampling_steps}_iter{num_iter}_c{ucb_c}_{reward_config}' / 'sequences' / 'designed_sequences_processed.csv'),
+    log:
+        str(Path(config['log_dir']) / '{task}' / 'DNA_CRAFT' / 'run_{run}' / '{cell_type}' / '{seq_len}' / '{cfg_cond}' / 'gamma_{cfg_gamma}' / 'child{num_children}_steps{sampling_steps}_iter{num_iter}_c{ucb_c}_{reward_config}' / 'process.log'),
+    conda:
+        config["conda_env"]
+    threads: 1
+    script:
+        "scripts/process_dna_craft_sequences.py"
+
+
+rule evaluate_sequences_craft:
+    """Evaluate designed sequences from DNA_CRAFT."""
+    input:
+        sequences = str(Path(config['output_dir']) / '{task}' / 'DNA_CRAFT' / 'run_{run}' / '{cell_type}' / '{seq_len}' / '{cfg_cond}' / 'gamma_{cfg_gamma}' / 'child{num_children}_steps{sampling_steps}_iter{num_iter}_c{ucb_c}_{reward_config}' / 'sequences' / 'designed_sequences_processed.csv'),
+    output:
+        full_metrics = str(Path(config['output_dir']) / '{task}' / 'DNA_CRAFT' / 'run_{run}' / '{cell_type}' / '{seq_len}' / '{cfg_cond}' / 'gamma_{cfg_gamma}' / 'child{num_children}_steps{sampling_steps}_iter{num_iter}_c{ucb_c}_{reward_config}' / 'evaluation' / 'benchmark_full_metrics.csv'),
+    params:
+        method    = "DNA_CRAFT",
+        cell_type = lambda wildcards: wildcards.cell_type,
+        reference_percentile = config['evaluation']['reference_percentile'],
+        max_diversity_comparisons = config['evaluation']['max_diversity_comparisons'],
+        k = config['evaluation']['k'],
+        alphagenome = config['evaluation']['alphagenome'],
+    log:
+        str(Path(config['log_dir']) / '{task}' / 'DNA_CRAFT' / 'run_{run}' / '{cell_type}' / '{seq_len}' / '{cfg_cond}' / 'gamma_{cfg_gamma}' / 'child{num_children}_steps{sampling_steps}_iter{num_iter}_c{ucb_c}_{reward_config}' / 'evaluate.log'),
+    conda:
+        config["conda_env"]
+    threads: 8
+    resources:
+        mem_mb = 64000,
+        slurm_partition="gpu",
+        slurm_extra = "--qos=gpu --gres=gpu:l4_gpu:1",
+        runtime = 120
+    script:
+        "scripts/evaluate_sequences.py"
+
+
+# ============================================================================
+# Metric extraction rules
+# ============================================================================
+
+
+rule extract_summary_metrics_std:
+    """Extract paper-relevant metrics from full benchmark results (standard methods)."""
+    input:
+        full_metrics = str(Path(config['output_dir']) / '{task}' / '{method}' / 'run_{run}' / '{cell_type}' / '{seq_len}' / 'evaluation' / 'benchmark_full_metrics.csv'),
+    output:
+        summary_metrics = str(Path(config['output_dir']) / '{task}' / '{method}' / 'run_{run}' / '{cell_type}' / '{seq_len}' / 'evaluation' / 'benchmark_summary_metrics.csv'),
+    wildcard_constraints:
+        method = 'Ledidi|SMC|TDS',
+    log:
+        str(Path(config['log_dir']) / '{task}' / '{method}' / 'run_{run}' / '{cell_type}' / '{seq_len}' / 'extract_summary.log'),
+    conda:
+        config["conda_env"]
+    threads: 1
+    script:
+        "scripts/extract_summary_metrics.py"
+
+
+rule extract_summary_metrics_craft:
+    """Extract paper-relevant metrics from full benchmark results (DNA_CRAFT)."""
+    input:
+        full_metrics = str(Path(config['output_dir']) / '{task}' / 'DNA_CRAFT' / 'run_{run}' / '{cell_type}' / '{seq_len}' / '{cfg_cond}' / 'gamma_{cfg_gamma}' / 'child{num_children}_steps{sampling_steps}_iter{num_iter}_c{ucb_c}_{reward_config}' / 'evaluation' / 'benchmark_full_metrics.csv'),
+    output:
+        summary_metrics = str(Path(config['output_dir']) / '{task}' / 'DNA_CRAFT' / 'run_{run}' / '{cell_type}' / '{seq_len}' / '{cfg_cond}' / 'gamma_{cfg_gamma}' / 'child{num_children}_steps{sampling_steps}_iter{num_iter}_c{ucb_c}_{reward_config}' / 'evaluation' / 'benchmark_summary_metrics.csv'),
+    log:
+        str(Path(config['log_dir']) / '{task}' / 'DNA_CRAFT' / 'run_{run}' / '{cell_type}' / '{seq_len}' / '{cfg_cond}' / 'gamma_{cfg_gamma}' / 'child{num_children}_steps{sampling_steps}_iter{num_iter}_c{ucb_c}_{reward_config}' / 'extract_summary.log'),
+    conda:
+        config["conda_env"]
+    threads: 1
+    script:
+        "scripts/extract_summary_metrics.py"
+
+
+# ============================================================================
+# Consolidation rule — Aggregate across methods, cell types, runs
+# ============================================================================
+
+rule consolidate_benchmarks:
+    """Aggregate benchmark metrics into a final CSV and LaTeX table."""
+    input:
+        summary_files = lambda wildcards: configured_summaries(wildcards.task),
+    output:
+        final_csv = str(Path(config['output_dir']) / '{task}' / 'consolidated' / 'final_results.csv'),
+        final_tex = str(Path(config['output_dir']) / '{task}' / 'consolidated' / 'final_results.tex'),
+    params:
+        expected_methods = _TABLE_METHODS,
+        metrics_for_table = config['evaluation']['metrics_for_table'],
+        metric_display_names = config['evaluation']['metric_display_names'],
+        method_display_names = config['evaluation']['method_display_names'],
+    log:
+        str(Path(config['log_dir']) / '{task}' / 'consolidate_benchmarks.log'),
+    conda:
+        config["conda_env"]
+    threads: 1
+    script:
+        "scripts/consolidate_benchmarks.py"

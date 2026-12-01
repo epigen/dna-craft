@@ -1,0 +1,9 @@
+# Training
+cfg: True
+type: combined_class # Combined regulatory class
+num_classes: 5
+cond_dropout: 0.1
+
+# Sampling
+condition: 1 # {0: "CTCF", 1: "Enhancers", 2: "Open_chromatin",3: "Poised",4: "Promoters"}
+gamma: 3.0 # CFG gamma

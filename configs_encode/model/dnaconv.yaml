@@ -1,0 +1,7 @@
+name: dnaconv
+type: cnn 
+length: 350
+hidden_dim: 64 
+num_cnn_stacks: 10
+dropout: 0.1
+clean_data: False

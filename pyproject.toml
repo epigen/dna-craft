@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dna-craft"
+version = "0.1.0"
+description = "DNA-CRAFT"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.setuptools]
+packages = [
+    "models",
+    "configs_encode",
+    "oracles",
+    "oracles.architectures",
+    "oracles.architectures.pretrained_weights",
+    "oracles.datasets",
+    "oracles.datasets.catlas",
+    "oracles.datasets.gosai",
+    "oracles.evaluation",
+    "oracles.training_scripts",
+]
+include-package-data = false
+py-modules = [
+    "main_encode",
+    "config_utils",
+    "dataloader_encode_CFG",
+    "diffusion_encode_update_CFG",
+    "general_mcts_MinGap",
+    "advanced_specificity",
+    "benchmark_common",
+    "benchmark_integrity",
+    "benchmark_metrics",
+    "benchmark_metrics_catlas",
+    "noise_schedule",
+    "utils",
+]
+
+[tool.setuptools.package-data]
+configs_encode = ["*.yaml", "*/*.yaml"]

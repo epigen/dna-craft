@@ -1,0 +1,144 @@
+# General settings
+# Existing Conda environment for design and evaluation jobs (--use-conda).
+conda_env: "dna-craft"
+output_dir: "results/benchmarks"
+log_dir: "logs/benchmarks"
+
+models:
+    combined_class: "trained_models/2M_cosine_dimamba_lr0.001_bs4096_cfgTrue_type_combined_class/checkpoints/best.ckpt"
+
+tasks: 
+  human_cell_line: 
+    model: "oracles/checkpoints/enformer/gosai/design/epoch=7-step=2872.ckpt"
+    cell_types: ["hepg2", "k562", "sknsh"]
+
+# Design models 
+design:
+  # seeds corresponding to runs
+  runs: 3
+  methods: ["SMC", "TDS", "Ledidi", "DNA_CRAFT"]
+  sequences_number: 128
+  sequence_length: [200]
+  variants: ["Standard"] # "Standard", "Weighted","Bent"
+
+  specificity:
+    cell_types: ["hepg2", "k562", "sknsh"] 
+    on_aggfunc: "mean"
+    off_aggfunc: "logsumexp"
+    compare_func: "subtract"
+
+    Standard:
+      use_bending: False
+      off_weight: 1.0
+      clip_min: null
+      clip_max: null
+    
+    Weighted:
+      use_bending: False
+      off_weight: 1.5
+      clip_min: null
+      clip_max: null
+      
+    Bent:
+      use_bending: True
+      off_weight: 1.0
+      clip_min: -100  # Required for Bent to prevent extremes
+      clip_max: 12
+    
+  Ledidi:
+    max_iter: 20000
+    seed: [42, 62, 82, 102, 122, 142, 162, 182] # Length of seed list should be more than or equal to runs
+  
+  SMC:
+    alpha: 0.5
+    condition: "Enhancers"  
+    cfg_gamma: 1.0
+    reward_type: "mingap_logsumexp"
+    seed: [42, 62, 82, 102, 122, 142, 162, 182]
+    sampling_steps: 32  
+
+  TDS:
+    alpha: 0.5
+    guidance_scale: 1000     
+    condition: "Enhancers"
+    cfg_gamma: 1.0
+    reward_type: "mingap_logsumexp"
+    seed: [42, 62, 82, 102, 122, 142, 162, 182]
+    sampling_steps: 32   
+
+  DNA_CRAFT:
+    diffusion_model_dir: "trained_models/2M_cosine_dimamba_lr0.001_bs4096_cfgTrue_type_combined_class/checkpoints/best.ckpt"
+    # CFG condition mapping: {0: "CTCF", 1: "Enhancers", 2: "Open_chromatin", 3: "Poised", 4: "Promoters"}
+    conditions: ["Enhancers"]     
+    gammas: [1.0]                 
+    num_children: [8]            
+    sampling_steps: [32]           
+    num_iter: [32]               
+    ucb_c: [0.25]              
+    reward_config: ["mean"] 
+    num_runs: 128                   
+    mcts_max_seqs: 64              
+    child_sampling_method: "reward_guided" # "standard", "reward_guided", "policy_guided", "hybrid_guided"
+    lookahead_pool_size: 800 
+    seed: [42, 500, 1000, 2000, 4000, 8000, 9000, 552]
+
+# Evaluation settings
+evaluation:
+  reference_percentile: 99.9
+  max_diversity_comparisons: 10000000
+  k: 3
+
+  # ── AlphaGenome cross-oracle ──
+  alphagenome:
+    checkpoint: "oracles/checkpoints/alphagenome/gosai/eval/best.pt"
+    trunk_weights: "oracles/architectures/pretrained_weights/model_fold_0.safetensors"
+    batch_size: 256
+
+  # Metrics to extract for the summary table
+  metrics_for_table:
+    - minGap_mean
+    - minGap_gosai_mean
+    - minGap_borzoi_mean
+    - minGap_alphagenome_mean
+    - Motif_spearman_corr
+    - 3mer_pearson_corr
+    - diversity_mean
+    - shannon_entropy
+    - minGap_logsumexp_mean
+    - mean_difference_mean
+    - fbd_gosai_embedding
+    # Arrangement-aware naturalness 
+    - motif_cooccur_spearman
+    - motif_spacing_jsd
+    - motif_orientation_spearman
+    - gc_mean
+    # FBD in NTv2 space
+    - fbd_ntv2_embedding
+    - ntv2_mean_shift_l2
+
+  # Display names for LaTeX table
+  metric_display_names:
+    minGap_mean: "MinGap Eval"
+    minGap_gosai_mean: "MinGap (Full MPRA)"
+    minGap_borzoi_mean: "MinGap (Borzoi)"
+    minGap_alphagenome_mean: "MinGap (AlphaGenome)"
+    Motif_spearman_corr: "Motif Corr."
+    3mer_pearson_corr: "3-mer Corr."
+    diversity_mean: "Diversity"
+    shannon_entropy: "Shannon Div."
+    minGap_logsumexp_mean: "LogSumExp Spec."
+    mean_difference_mean: "Mean Diff. Spec."
+    fbd_gosai_embedding: "FBD"
+    motif_cooccur_spearman: "Motif Co-occur."
+    motif_spacing_jsd: "Spacing JSD"
+    motif_orientation_spearman: "Orientation Corr."
+    gc_mean: "GC Content"
+    fbd_ntv2_embedding: "FBD (NTv2)"
+    ntv2_mean_shift_l2: "NTv2 Mean Shift"
+
+  # Method display names for LaTeX table columns
+  method_display_names:
+    SMC: "SMC"
+    TDS: "TDS"
+    Ledidi: "Ledidi"
+    DNA_CRAFT: "DNA-CRAFT"

@@ -1,0 +1,205 @@
+cell type,cell type
+Follicular,Follicular
+Fibro General,Fibro General
+Acinar,Acinar
+T Lymphocyte 1 (CD8+),T Lymphocyte 1 (CD8+)
+T lymphocyte 2 (CD4+),T lymphocyte 2 (CD4+)
+Natural Killer T,Natural Killer T
+Naive T,Naive T
+Fibro Epithelial,Fibro Epithelial
+Cardiac Pericyte 1,Cardiac Pericyte 1
+Pericyte General 1,Pericyte General 1
+Pericyte General 2,Pericyte General 2
+Pericyte General 3,Pericyte General 3
+Cardiac Pericyte 2,Cardiac Pericyte 2
+Pericyte Muscularis,Pericyte Muscularis
+Pericyte General 4,Pericyte General 4
+Cardiac Pericyte 3,Cardiac Pericyte 3
+Fibro GI,Fibro GI
+Adipocyte,Adipocyte
+Esophageal Epithelial,Esophageal Epithelial
+Beta 1,Beta 1
+Alpha 1,Alpha 1
+Beta 2,Beta 2
+Delta+Gamma,Delta+Gamma
+Alpha 2,Alpha 2
+Gastric Neuroendocrine,Gastric Neuroendocrine
+Mesothelial,Mesothelial
+Alveolar Type 2,Alveolar Type 2
+Alveolar Type 1,Alveolar Type 1
+Alveolar Type 2 (Immune),Alveolar Type 2 (Immune)
+Club,Club
+Cilliated,Cilliated
+Fibro Nerve,Fibro Nerve
+Mammary Luminal Epi 1,Mammary Luminal Epi 1
+Mammary Basal Epi,Mammary Basal Epi
+Skin Granular Epidermal,Skin Granular Epidermal
+Mammary Luminal Epi 2,Mammary Luminal Epi 2
+Skin Eccrine Epidermal,Skin Eccrine Epidermal
+Airway Goblet,Airway Goblet
+Skin Basal Epidermal,Skin Basal Epidermal
+Fibro Muscle,Fibro Muscle
+Chief,Chief
+Parietal,Parietal
+Foveolar,Foveolar
+Satellite,Satellite
+Schwann General,Schwann General
+Melanocyte,Melanocyte
+Fibro Liver Adrenal,Fibro Liver Adrenal
+Glutamatergic 1,Glutamatergic 1
+Glutamatergic 2,Glutamatergic 2
+GABA 1,GABA 1
+GABA 2,GABA 2
+Enteric Neuron,Enteric Neuron
+Keratinocyte 1,Keratinocyte 1
+Keratinocyte 2,Keratinocyte 2
+Macrophage General,Macrophage General
+Transitional Cortical,Transitional Cortical
+Fasciculata,Fasciculata
+Glomerulosa,Glomerulosa
+Cortical Epithelial,Cortical Epithelial
+Macrophage Gen or Alv,Macrophage Gen or Alv
+Mammary Epithelial,Mammary Epithelial
+Myoepithelial,Myoepithelial
+Microglia,Microglia
+Luteal,Luteal
+Plasma B,Plasma B
+Memory B,Memory B
+Hepatocyte,Hepatocyte
+Oligo Precursor,Oligo Precursor
+Astrocyte 1,Astrocyte 1
+Ductal,Ductal
+Mast,Mast
+Oligodendrocyte,Oligodendrocyte
+V Cardiomyocyte,V Cardiomyocyte
+A Cardiomyocyte,A Cardiomyocyte
+Endothelial General 1,Endothelial General 1
+Endothelial Myocardial,Endothelial Myocardial
+Lymphatic,Lymphatic
+Endothelial General 2,Endothelial General 2
+Alveolar Cap Endo,Alveolar Cap Endo
+Endothelial General 3,Endothelial General 3
+Endocardial,Endocardial
+Endothelial Exocrine,Endothelial Exocrine
+Sm Ms Vaginal,Sm Ms Vaginal
+Sm Ms Mucosal,Sm Ms Mucosal
+Sm Ms Muscularis 1,Sm Ms Muscularis 1
+Sm Ms Colon 1,Sm Ms Colon 1
+Sm Ms Muscularis 2,Sm Ms Muscularis 2
+Sm Ms Uterine,Sm Ms Uterine
+Sm Ms General,Sm Ms General
+Sm Ms GE junction,Sm Ms GE junction
+Sm Ms Colon 2,Sm Ms Colon 2
+Sm Ms Muscularis 3,Sm Ms Muscularis 3
+Sm Ms GI,Sm Ms GI
+Type I Skeletal Myocyte,Type I Skeletal Myocyte
+Type II Skeletal Myocyte,Type II Skeletal Myocyte
+Vasc Sm Muscle 1,Vasc Sm Muscle 1
+Vasc Sm Muscle 2,Vasc Sm Muscle 2
+Cardiac Fibroblast,Cardiac Fibroblast
+Nerve Stromal,Nerve Stromal
+Colon Epithelial 1,Colon Epithelial 1
+Enterocyte,Enterocyte
+Colon Goblet,Colon Goblet
+SI Goblet,SI Goblet
+Colon Epithelial 2,Colon Epithelial 2
+Colon Epithelial 3,Colon Epithelial 3
+Enterochromaffin,Enterochromaffin
+Tuft,Tuft
+Paneth,Paneth
+Fetal Erythroblast 2,Fetal Erythroblast 2
+Fetal Excitatory Neuron 3,Fetal Excitatory Neuron 3
+Fetal Excitatory Neuron 4,Fetal Excitatory Neuron 4
+Fetal Excitatory Neuron 5,Fetal Excitatory Neuron 5
+Fetal Excitatory Neuron 6,Fetal Excitatory Neuron 6
+Fetal Excitatory Neuron 7,Fetal Excitatory Neuron 7
+Fetal Excitatory Neuron 8,Fetal Excitatory Neuron 8
+Fetal Adrenal Cortical,Fetal Adrenal Cortical
+Fetal Endothelial General 1,Fetal Endothelial General 1
+Fetal Endothelial Hepatic 1,Fetal Endothelial Hepatic 1
+Fetal Endothelial General 2,Fetal Endothelial General 2
+Fetal Endocardial,Fetal Endocardial
+Fetal Alveolar Cap Endo,Fetal Alveolar Cap Endo
+Fetal Endothelial Hepatic 2,Fetal Endothelial Hepatic 2
+Fetal Lymphatic,Fetal Lymphatic
+Fetal Endothelial Placental,Fetal Endothelial Placental
+Fetal Endothelial General 3,Fetal Endothelial General 3
+Fetal Adrenal Neuron,Fetal Adrenal Neuron
+Fetal Erythroblast 3,Fetal Erythroblast 3
+Fetal Thymocyte,Fetal Thymocyte
+Fetal Macrophage Placental,Fetal Macrophage Placental
+Fetal Macrophage Hepatic 1,Fetal Macrophage Hepatic 1
+Fetal Macrophage General 1,Fetal Macrophage General 1
+Fetal Macrophage General 2,Fetal Macrophage General 2
+Fetal Macrophage General 3,Fetal Macrophage General 3
+Fetal Macrophage Hepatic 2,Fetal Macrophage Hepatic 2
+Fetal Macrophage Hepatic 3,Fetal Macrophage Hepatic 3
+Fetal Macrophage General 4,Fetal Macrophage General 4
+Fetal Enterocyte 1,Fetal Enterocyte 1
+Fetal Enterocyte 2,Fetal Enterocyte 2
+Fetal Enterocyte 3,Fetal Enterocyte 3
+Fetal Goblet,Fetal Goblet
+Fetal Retinal Progenitor 2,Fetal Retinal Progenitor 2
+Fetal Sympathoblast,Fetal Sympathoblast
+Fetal Retinal Pigment,Fetal Retinal Pigment
+Fetal Retinal Progenitor 1,Fetal Retinal Progenitor 1
+Fetal Chromaffin,Fetal Chromaffin
+Fetal Retinal Neuron,Fetal Retinal Neuron
+Fetal Enteric Neuron,Fetal Enteric Neuron
+Fetal Photoreceptor,Fetal Photoreceptor
+Fetal Placental Neuron,Fetal Placental Neuron
+Fetal Enteric Glia,Fetal Enteric Glia
+Fetal Schwann General,Fetal Schwann General
+Fetal T Lymphocyte 1 (CD4+),Fetal T Lymphocyte 1 (CD4+)
+Fetal B Lymphocyte 1 (SPIB+),Fetal B Lymphocyte 1 (SPIB+)
+Fetal T Lymphocyte 2 (Cytotoxic),Fetal T Lymphocyte 2 (Cytotoxic)
+Fetal Megakaryocyte,Fetal Megakaryocyte
+Fetal Hematopoeitic Stem,Fetal Hematopoeitic Stem
+Fetal B Lymphocyte 2 (CXCR5+),Fetal B Lymphocyte 2 (CXCR5+)
+Fetal T Lymphocyte 3 (IL2+),Fetal T Lymphocyte 3 (IL2+)
+Fetal B Lymphocyte 3 (NPY+),Fetal B Lymphocyte 3 (NPY+)
+Fetal Skeletal Myocyte 1,Fetal Skeletal Myocyte 1
+Fetal Satellite 1,Fetal Satellite 1
+Fetal Satellite 2,Fetal Satellite 2
+Fetal Skeletal Myocyte 2,Fetal Skeletal Myocyte 2
+Fetal Skeletal Myocyte 3,Fetal Skeletal Myocyte 3
+Fetal Inhibitory Neuron 1,Fetal Inhibitory Neuron 1
+Fetal Inhibitory Neuron 2,Fetal Inhibitory Neuron 2
+Fetal Excitatory Neuron 9,Fetal Excitatory Neuron 9
+Fetal Excitatory Neuron 10,Fetal Excitatory Neuron 10
+Fetal Astrocyte 1,Fetal Astrocyte 1
+Fetal Astrocyte 2,Fetal Astrocyte 2
+Fetal Astrocyte 3,Fetal Astrocyte 3
+Fetal Astrocyte 4,Fetal Astrocyte 4
+Fetal Syncitio+Cytotrophoblast,Fetal Syncitio+Cytotrophoblast
+Fetal Extravillous Trophoblast,Fetal Extravillous Trophoblast
+Fetal Gastri Goblet,Fetal Gastri Goblet
+Fetal Acinar 1,Fetal Acinar 1
+Fetal Acinar 2,Fetal Acinar 2
+Fetal Cholangiocyte,Fetal Cholangiocyte
+Fetal Ductal,Fetal Ductal
+Fetal Mesothelial,Fetal Mesothelial
+Fetal Islet,Fetal Islet
+Fetal Parietal+Chief,Fetal Parietal+Chief
+Fetal Fibro Placental 1,Fetal Fibro Placental 1
+Fetal Erythroblast 4,Fetal Erythroblast 4
+Fetal Erythroblast 1,Fetal Erythroblast 1
+Fetal Metanephric,Fetal Metanephric
+Fetal Ureteric Bud,Fetal Ureteric Bud
+Fetal Hepatoblast,Fetal Hepatoblast
+Fetal Fibro General 1,Fetal Fibro General 1
+Fetal V Cardiomyocyte,Fetal V Cardiomyocyte
+Fetal A Cardiomyocyte,Fetal A Cardiomyocyte
+Fetal Fibro Splenic,Fetal Fibro Splenic
+Fetal Mesangial 1,Fetal Mesangial 1
+Fetal Fibro GI,Fetal Fibro GI
+Fetal Cardiac Fibroblast,Fetal Cardiac Fibroblast
+Fetal Fibro General 2,Fetal Fibro General 2
+Fetal Fibro Muscle 1,Fetal Fibro Muscle 1
+Fetal Fibro General 3,Fetal Fibro General 3
+Fetal Mesangial 2,Fetal Mesangial 2
+Fetal Stellate,Fetal Stellate
+Fetal Alveolar Epithelial 1,Fetal Alveolar Epithelial 1
+Fetal Cilliated,Fetal Cilliated
+Fetal Excitatory Neuron 1,Fetal Excitatory Neuron 1
+Fetal Excitatory Neuron 2,Fetal Excitatory Neuron 2

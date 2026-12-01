@@ -1,0 +1,9 @@
+name: dnaddit 
+type: ddit  
+architecture: transformer
+hidden_size: 128
+cond_dim: 128
+n_blocks: 6
+n_heads: 8
+length: 350
+dropout: 0.1

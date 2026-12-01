@@ -1,0 +1,13 @@
+name: dimamba
+type: dimamba
+hidden_size: 128
+cond_dim: 128
+length: 350
+n_blocks: 10
+scale_by_sigma: True
+dropout: 0.1
+tie_word_embeddings: False
+temb_strategy: add
+bidirectional: True
+bidirectional_strategy: add
+bidirectional_weight_tie: True
